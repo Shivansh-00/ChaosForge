@@ -20,10 +20,15 @@ spec:
     spec:
       containers:
         - name: app
-          image: chaosforge-backend:latest
-          imagePullPolicy: IfNotPresent
+          image: chaosforgeacr.azurecr.io/chaosforge-backend:v2.0.0
+          imagePullPolicy: Always
           ports:
             - containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: KAFKA_ENABLED
+              value: "false"
           livenessProbe:
             httpGet:
               path: /health

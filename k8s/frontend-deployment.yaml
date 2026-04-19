@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chaos-frontend
+  labels:
+    app: chaos-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: chaos-frontend
+  template:
+    metadata:
+      labels:
+        app: chaos-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: chaosforgeacr.azurecr.io/chaosforge-frontend:v2.0.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          livenessProbe:
+            httpGet:
+              path: /nginx-health
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /nginx-health
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 150m
+              memory: 128Mi
