@@ -1,0 +1,38 @@
+groups:
+  - name: chaosforge-alerts
+    rules:
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[1m]) > 0.1
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate detected on ChaosForge"
+          description: "Error rate is {{ $value }} req/s"
+
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[1m])) > 2
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "High P95 latency detected"
+          description: "P95 latency is {{ $value }}s"
+
+      - alert: PodDown
+        expr: app_up == 0
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "ChaosForge backend is down"
+          description: "app_up gauge is 0"
+
+      - alert: HighMemoryUsage
+        expr: process_resident_memory_bytes / 1024 / 1024 > 200
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "RSS is {{ $value }}MB"

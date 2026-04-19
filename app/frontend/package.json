@@ -1,16 +1,19 @@
 {
   "name": "chaosforge-frontend",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "ChaosForge dashboard UI",
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build"
   },
+  "proxy": "http://localhost:3000",
   "dependencies": {
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-scripts": "5.0.1"
+    "react-scripts": "5.0.1",
+    "recharts": "^2.12.0",
+    "socket.io-client": "^4.7.4"
   },
   "browserslist": {
     "production": [">0.2%", "not dead", "not op_mini all"],

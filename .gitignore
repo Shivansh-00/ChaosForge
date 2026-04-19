@@ -6,3 +6,6 @@ dist/
 build/
 __pycache__/
 *.pyc
+build_log.txt
+build2.log
+docker_build.log

@@ -1,0 +1,161 @@
+# ================================================================
+#  ChaosForge — Full Stack Docker Compose
+#  One command: docker compose up --build
+# ================================================================
+
+services:
+  # ── Backend API (Node.js + Express + WebSocket + Prometheus) ──
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: chaosforge-backend
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - KAFKA_ENABLED=true
+      - KAFKA_BROKER=kafka:9092
+      - PROMETHEUS_URL=http://prometheus:9090
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - chaosforge-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ── Frontend (React Dashboard served via Nginx) ──
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    container_name: chaosforge-frontend
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+    networks:
+      - chaosforge-net
+    restart: unless-stopped
+
+  # ── Prometheus (Metrics Collection) ──
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: chaosforge-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/docker/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./monitoring/docker/alert.rules.yml:/etc/prometheus/alert.rules.yml
+      - prometheus-data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+    networks:
+      - chaosforge-net
+    restart: unless-stopped
+
+  # ── AlertManager (Alert Routing) ──
+  alertmanager:
+    image: prom/alertmanager:v0.26.0
+    container_name: chaosforge-alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/docker/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+    networks:
+      - chaosforge-net
+    restart: unless-stopped
+
+  # ── Grafana (Visualization) ──
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: chaosforge-grafana
+    ports:
+      - "3002:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=chaosforge
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/chaosforge.json
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+    volumes:
+      - ./monitoring/docker/grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml
+      - ./monitoring/docker/grafana-dashboard-provider.yml:/etc/grafana/provisioning/dashboards/provider.yml
+      - ./monitoring/grafana-dashboard.json:/var/lib/grafana/dashboards/chaosforge.json
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - chaosforge-net
+    restart: unless-stopped
+
+  # ── Zookeeper (Kafka dependency) ──
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: chaosforge-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - chaosforge-net
+    restart: unless-stopped
+
+  # ── Kafka (Event Streaming) ──
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: chaosforge-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    depends_on:
+      - zookeeper
+    networks:
+      - chaosforge-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  # ── Kafka UI (Optional - Event Stream Viewer) ──
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: chaosforge-kafka-ui
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: chaosforge
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - chaosforge-net
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  chaosforge-net:
+    driver: bridge

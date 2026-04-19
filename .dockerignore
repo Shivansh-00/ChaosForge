@@ -1,0 +1,10 @@
+node_modules
+*/node_modules
+**/node_modules
+.git
+.github
+.mypy_cache
+*.log
+docker_build.log
+build_log.txt
+app/frontend/build

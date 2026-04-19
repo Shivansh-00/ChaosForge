@@ -1,4 +1,4 @@
-name: ChaosForge — Build, Test & Recovery Pipeline
+name: ChaosForge CI/CD
 
 on:
   push:
@@ -19,7 +19,7 @@ on:
           - recover
 
 jobs:
-  # ----- Build & Push Docker Image -----
+  # ───────────── LINT & BUILD ─────────────
   build:
     runs-on: ubuntu-latest
     if: >
@@ -29,12 +29,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build Docker image
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Install & build backend
+        working-directory: app/backend
+        run: npm install
+
+      - name: Install & build frontend
+        working-directory: app/frontend
+        run: |
+          npm install
+          npm run build
+
+      - name: Build Docker images
         run: |
           docker build -t chaosforge-backend:${{ github.sha }} -f docker/Dockerfile .
+          docker build -t chaosforge-frontend:${{ github.sha }} -f docker/Dockerfile.frontend .
           docker tag chaosforge-backend:${{ github.sha }} chaosforge-backend:latest
+          docker tag chaosforge-frontend:${{ github.sha }} chaosforge-frontend:latest
 
-      - name: Run health check
+      - name: Run backend health check
         run: |
           docker run -d --name test-app -p 3000:3000 chaosforge-backend:latest
           sleep 5
@@ -42,6 +58,18 @@ jobs:
           echo "Health: $STATUS"
           [ "$STATUS" = "healthy" ] || exit 1
           docker stop test-app
+
+      - name: Run chaos smoke test
+        run: |
+          docker run -d --name chaos-test -p 3001:3000 chaosforge-backend:latest
+          sleep 5
+          echo "Inject latency..."
+          curl -sf -X POST http://localhost:3001/chaos/delay -H "Content-Type: application/json" -d '{"ms":1000}'
+          echo "Check resilience..."
+          curl -sf http://localhost:3001/api/resilience | python3 -c "import sys,json; d=json.load(sys.stdin); print(f'Score: {d[\"score\"]}')"
+          echo "Reset..."
+          curl -sf -X POST http://localhost:3001/chaos/reset
+          docker stop chaos-test
 
   # ----- Chaos Test (manual trigger) -----
   chaos-test:
