@@ -218,7 +218,7 @@ export default function App() {
           {status && status.connectedClients != null && (
             <span style={{ color: C.muted }}>{status.connectedClients} client{status.connectedClients !== 1 ? "s" : ""}</span>
           )}
-          <a href="/grafana/" target="_blank" rel="noopener noreferrer"
+          <a href="/grafana/d/chaosforge-main/chaosforge?orgId=1&kiosk" target="_blank" rel="noopener noreferrer"
             style={{ color: C.cyan, textDecoration: "none", fontWeight: 600, padding: "4px 12px", border: `1px solid ${C.cyan}40`, borderRadius: 6 }}>
             Grafana
           </a>
@@ -401,7 +401,7 @@ export default function App() {
       <div style={{ marginTop: 20, textAlign: "center", fontSize: 12, color: C.dim, padding: 8 }}>
         ChaosForge v2.0.0 &mdash; Kubernetes Chaos Engineering & Resilience Platform
         &nbsp;|&nbsp; <a href="/prometheus/" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>Prometheus</a>
-        &nbsp;|&nbsp; <a href="/grafana/" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>Grafana</a>
+        &nbsp;|&nbsp; <a href="/grafana/d/chaosforge-main/chaosforge?orgId=1&kiosk" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>Grafana</a>
         &nbsp;|&nbsp; <a href="/health" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>Health Check</a>
       </div>
 

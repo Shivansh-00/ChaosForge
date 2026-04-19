@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: chaosforgeacr.azurecr.io/chaosforge-frontend:v2.1.1
+          image: chaosforgeacr.azurecr.io/chaosforge-frontend:v2.1.2
           imagePullPolicy: Always
           ports:
             - containerPort: 80
