@@ -218,11 +218,11 @@ export default function App() {
           {status && status.connectedClients != null && (
             <span style={{ color: C.muted }}>{status.connectedClients} client{status.connectedClients !== 1 ? "s" : ""}</span>
           )}
-          <a href="http://localhost:3002" target="_blank" rel="noopener noreferrer"
+          <a href="/grafana/" target="_blank" rel="noopener noreferrer"
             style={{ color: C.cyan, textDecoration: "none", fontWeight: 600, padding: "4px 12px", border: `1px solid ${C.cyan}40`, borderRadius: 6 }}>
             Grafana
           </a>
-          <a href="http://localhost:9090" target="_blank" rel="noopener noreferrer"
+          <a href="/prometheus/" target="_blank" rel="noopener noreferrer"
             style={{ color: C.yellow, textDecoration: "none", fontWeight: 600, padding: "4px 12px", border: `1px solid ${C.yellow}40`, borderRadius: 6 }}>
             Prometheus
           </a>
@@ -400,10 +400,9 @@ export default function App() {
       {/* ── FOOTER ── */}
       <div style={{ marginTop: 20, textAlign: "center", fontSize: 12, color: C.dim, padding: 8 }}>
         ChaosForge v2.0.0 &mdash; Kubernetes Chaos Engineering & Resilience Platform
-        &nbsp;|&nbsp; <a href="http://localhost:9090" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>Prometheus :9090</a>
-        &nbsp;|&nbsp; <a href="http://localhost:3002" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>Grafana :3002</a>
-        &nbsp;|&nbsp; <a href="http://localhost:9093" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>AlertManager :9093</a>
-        &nbsp;|&nbsp; <a href="http://localhost:8080" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>Kafka UI :8080</a>
+        &nbsp;|&nbsp; <a href="/prometheus/" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>Prometheus</a>
+        &nbsp;|&nbsp; <a href="/grafana/" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>Grafana</a>
+        &nbsp;|&nbsp; <a href="/health" target="_blank" rel="noopener noreferrer" style={{ color: C.muted }}>Health Check</a>
       </div>
 
       {/* ── ANIMATIONS ── */}

@@ -24,6 +24,10 @@ spec:
                 secretKeyRef:
                   name: grafana-secret
                   key: admin-password
+            - name: GF_SERVER_ROOT_URL
+              value: "/grafana/"
+            - name: GF_SERVER_SERVE_FROM_SUB_PATH
+              value: "true"
           volumeMounts:
             - name: dashboard
               mountPath: /var/lib/grafana/dashboards
