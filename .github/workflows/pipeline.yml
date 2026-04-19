@@ -1,0 +1,108 @@
+name: ChaosForge — Build, Test & Recovery Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Action to perform"
+        required: true
+        default: "build"
+        type: choice
+        options:
+          - build
+          - deploy
+          - chaos-test
+          - recover
+
+jobs:
+  # ----- Build & Push Docker Image -----
+  build:
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'push' ||
+      github.event_name == 'pull_request' ||
+      github.event.inputs.action == 'build'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          docker build -t chaosforge-backend:${{ github.sha }} -f docker/Dockerfile .
+          docker tag chaosforge-backend:${{ github.sha }} chaosforge-backend:latest
+
+      - name: Run health check
+        run: |
+          docker run -d --name test-app -p 3000:3000 chaosforge-backend:latest
+          sleep 5
+          STATUS=$(curl -sf http://localhost:3000/health | python3 -c "import sys,json; print(json.load(sys.stdin)['status'])")
+          echo "Health: $STATUS"
+          [ "$STATUS" = "healthy" ] || exit 1
+          docker stop test-app
+
+  # ----- Chaos Test (manual trigger) -----
+  chaos-test:
+    runs-on: ubuntu-latest
+    if: github.event.inputs.action == 'chaos-test'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Minikube
+        uses: medyagh/setup-minikube@latest
+        with:
+          minikube-version: "latest"
+          kubernetes-version: "v1.28.0"
+
+      - name: Build & deploy to Minikube
+        run: |
+          eval $(minikube docker-env)
+          docker build -t chaosforge-backend:latest -f docker/Dockerfile .
+          kubectl apply -f k8s/deployment.yaml
+          kubectl apply -f k8s/service.yaml
+          kubectl wait --for=condition=ready pod -l app=chaos-app --timeout=120s
+
+      - name: Verify healthy baseline
+        run: |
+          kubectl port-forward svc/chaos-app-service 3000:3000 &
+          sleep 5
+          curl -sf http://localhost:3000/health
+
+      - name: Inject pod-delete chaos
+        run: |
+          kubectl apply -f chaos/rbac.yaml
+          # Simulate pod deletion (no Litmus operator in CI)
+          kubectl delete pod -l app=chaos-app --wait=false
+          sleep 10
+          kubectl get pods -l app=chaos-app
+
+      - name: Run auto-heal
+        run: bash scripts/auto-heal.sh
+
+      - name: Verify recovery
+        run: |
+          kubectl wait --for=condition=ready pod -l app=chaos-app --timeout=120s
+          kubectl get pods -l app=chaos-app
+
+      - name: Calculate resilience score
+        run: |
+          pip install requests
+          python3 scripts/resilience_score.py --prometheus-url="" --mode=ci
+
+  # ----- Recovery (manual trigger) -----
+  recover:
+    runs-on: ubuntu-latest
+    if: github.event.inputs.action == 'recover'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: Run recovery script
+        run: bash scripts/auto-heal.sh
+        env:
+          NAMESPACE: default
+          DEPLOYMENT: chaos-app

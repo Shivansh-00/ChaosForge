@@ -1,0 +1,57 @@
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosExperiment
+metadata:
+  name: pod-delete
+  namespace: default
+spec:
+  definition:
+    scope: Namespaced
+    permissions:
+      - apiGroups: ["", "apps", "batch", "litmuschaos.io"]
+        resources: ["deployments", "jobs", "pods", "pods/log", "events", "replicationcontrollers", "chaosengines", "chaosexperiments", "chaosresults"]
+        verbs: ["create", "list", "get", "patch", "update", "delete", "deletecollection"]
+    image: litmuschaos/go-runner:3.12.0
+    imagePullPolicy: Always
+    args:
+      - -c
+      - ./experiments -name pod-delete
+    command:
+      - /bin/bash
+    env:
+      - name: TOTAL_CHAOS_DURATION
+        value: "30"
+      - name: CHAOS_INTERVAL
+        value: "10"
+      - name: FORCE
+        value: "false"
+    labels:
+      name: pod-delete
+---
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosExperiment
+metadata:
+  name: pod-network-latency
+  namespace: default
+spec:
+  definition:
+    scope: Namespaced
+    permissions:
+      - apiGroups: ["", "apps", "batch", "litmuschaos.io"]
+        resources: ["deployments", "jobs", "pods", "pods/log", "events", "replicationcontrollers", "chaosengines", "chaosexperiments", "chaosresults"]
+        verbs: ["create", "list", "get", "patch", "update", "delete", "deletecollection"]
+    image: litmuschaos/go-runner:3.12.0
+    imagePullPolicy: Always
+    args:
+      - -c
+      - ./experiments -name pod-network-latency
+    command:
+      - /bin/bash
+    env:
+      - name: TOTAL_CHAOS_DURATION
+        value: "60"
+      - name: NETWORK_LATENCY
+        value: "2000"
+      - name: NETWORK_INTERFACE
+        value: "eth0"
+    labels:
+      name: pod-network-latency
