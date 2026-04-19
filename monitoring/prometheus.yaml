@@ -100,7 +100,7 @@ spec:
             - "--config.file=/etc/prometheus/prometheus.yml"
             - "--storage.tsdb.retention.time=7d"
             - "--web.external-url=/prometheus/"
-            - "--web.route-prefix=/"
+            - "--web.route-prefix=/prometheus/"
           ports:
             - containerPort: 9090
           volumeMounts:
@@ -117,7 +117,7 @@ metadata:
   name: prometheus
   namespace: monitoring
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: prometheus
   ports:

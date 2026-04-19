@@ -1,0 +1,93 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: chaosforge-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "86400"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "86400"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "10"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "*"
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          # Backend API routes
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: chaos-app-service
+                port:
+                  number: 80
+          - path: /health
+            pathType: Exact
+            backend:
+              service:
+                name: chaos-app-service
+                port:
+                  number: 80
+          - path: /metrics
+            pathType: Exact
+            backend:
+              service:
+                name: chaos-app-service
+                port:
+                  number: 80
+          - path: /socket.io/
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: chaos-app-service
+                port:
+                  number: 80
+          - path: /chaos
+            pathType: Prefix
+            backend:
+              service:
+                name: chaos-app-service
+                port:
+                  number: 80
+          - path: /webhook
+            pathType: Prefix
+            backend:
+              service:
+                name: chaos-app-service
+                port:
+                  number: 80
+          - path: /experiments
+            pathType: Prefix
+            backend:
+              service:
+                name: chaos-app-service
+                port:
+                  number: 80
+          # Grafana (references ExternalName service for cross-namespace access)
+          - path: /grafana
+            pathType: Prefix
+            backend:
+              service:
+                name: grafana-proxy
+                port:
+                  number: 3000
+          # Prometheus (references ExternalName service for cross-namespace access)
+          - path: /prometheus
+            pathType: Prefix
+            backend:
+              service:
+                name: prometheus-proxy
+                port:
+                  number: 9090
+          # Frontend (default - catch all)
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: chaos-frontend-service
+                port:
+                  number: 80
